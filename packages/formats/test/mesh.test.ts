@@ -13,6 +13,7 @@ import {
   type CutObject,
 } from '@cutplane/kernel';
 import {
+  fitImport,
   fitToRoom,
   holesClosed,
   meshFaces,
@@ -384,5 +385,34 @@ describe('fitting imports into the room', () => {
     const r = roomBox([o])!;
     expect(r.hi[0]! - r.lo[0]!).toBeCloseTo(300);
     expect((r.lo[0]! + r.hi[0]!) / 2).toBeCloseTo(-0.5);
+  });
+
+  it('puts a later import in as the first was: the same size and place, not fitted on its own', () => {
+    // A 111 mm tall part and a 70 mm wide mount, in the same millimetres about the
+    // same origin, read one after the other: on its own the mount came in twice as big.
+    const part = createObject(createCube(50, 111, 76), { xform: mat4.translation(-17, 11, -2) });
+    const mount = createObject(createCube(70, 32, 10), { xform: mat4.translation(35, 16, 5) });
+    const before = roomBox([mount])!;
+    const first = fitImport([part]);
+    expect(first.scale).toBeGreaterThan(4);
+    const second = fitImport([mount], first);
+    expect(second).toMatchObject({ scale: first.scale, offset: first.offset, kept: true });
+    const w = roomBox([mount])!;
+    expect(w.hi[0]! - w.lo[0]!).toBeCloseTo(70 * first.scale, 0);
+    for (let k = 0; k < 3; k++)
+      expect(w.lo[k]!).toBeCloseTo(before.lo[k]! * first.scale + first.offset[k]!, 0);
+  });
+
+  it('puts one the kept fit would leave outside the room in its middle at that scale, and fits one too big for it afresh', () => {
+    const keep = { scale: 4, offset: [0, 0, 0] as [number, number, number] };
+    const far = box(50, 1000);
+    expect(fitImport([far], keep)).toMatchObject({ scale: 4, kept: true });
+    const r = roomBox([far])!;
+    expect(r.hi[0]! - r.lo[0]!).toBeCloseTo(200, 0);
+    expect((r.lo[0]! + r.hi[0]!) / 2).toBeCloseTo(-0.5, 0);
+    const big = box(400);
+    const fit = fitImport([big], keep);
+    expect(fit.kept).toBeUndefined();
+    expect(fit.scale).toBe(1);
   });
 });

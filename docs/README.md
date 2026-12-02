@@ -413,7 +413,10 @@ covers the room while you work).
     as a group named after the file, so it moves as one. **G** ungroups it.
   - A room unit is a millimetre. A model that doesn't fit the room (a building), or takes up less
     than a quarter of it (one in metres, a 160-unit fish), is scaled to fill most of it and set in
-    the middle. One that fits and isn't small stays where it is.
+    the middle. One that fits and isn't small stays where it is. A later import into the same
+    room comes in as the first did (the same scale and offset), so parts in the same units, a
+    unit and its mount read one at a time, match in size and sit in place on one another; only
+    one too big for the room at that scale is fitted afresh.
   - A file of only lines (a mesh drawn as its edges, as SGI's IVREAD wrote VRML) has its closed
     lines read as faces. A face drawn twice is kept once.
   - A glTF node with no mesh that holds others comes in as a group, as the group tool would make

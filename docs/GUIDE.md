@@ -309,7 +309,8 @@ Click the camera again to put the view away.
     plane cuts it and drag up. A thin wall cut straight across is all edges: zoom in (Z) first.
     Where extra lines split one wall or room into pieces, pick the pieces (shift-click, moving
     the plane between picks as need be) and press **B**: they become one face. Models are made into solids on
-    the way in, and scaled to fit the room if need be. An STL's up is Z, as a 3D printer's is,
+    the way in, and scaled to fit the room if need be: the first into a room sets the scale, and
+    later ones come in at the same scale, so parts in the same units match. An STL's up is Z, as a 3D printer's is,
     so a figure made for printing stands up in the room.
   - **Textures** come along when dropped with the model: an Inventor file's `Texture2` (an SGI
     `.rgb`, or a `.png` or `.jpg`) colours its faces. Without it the model comes in grey, and

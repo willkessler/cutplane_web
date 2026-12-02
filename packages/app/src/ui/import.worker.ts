@@ -9,6 +9,7 @@ onmessage = async (e: MessageEvent<ImportRequest>) => {
     let last = -1;
     const imported = await readMeshFiles(e.data.files, {
       budget: e.data.budget,
+      keep: e.data.keep,
       progress: (fraction) => {
         // A hundred steps is plenty to show.
         if (Math.floor(fraction * 100) === last) return;

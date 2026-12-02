@@ -14,7 +14,7 @@ import {
   type CutObject,
   type Pick,
 } from '@cutplane/kernel';
-import type { CutDocument } from '@cutplane/formats';
+import type { CutDocument, Fit } from '@cutplane/formats';
 import { P, PROPERTY_FILES, T, type Feature } from '@cutplane/cpl';
 import {
   COLOR_CRTNS,
@@ -826,6 +826,7 @@ async function loadModel(src: string): Promise<void> {
 /** Puts a document's objects into the world being edited (their CPL comes with them). */
 function loadDocument(doc: CutDocument): void {
   if (controls.pickHeld) controls.releasePick();
+  importFit = null; // a world of its own: its first import is fitted afresh
   rt.clearWorld(rt.primary);
   rt.journal.clear();
   direct?.forget();
@@ -1439,6 +1440,13 @@ fileInput.addEventListener('change', () => {
   void openFiles(files);
 });
 
+/**
+ * How the world's last import was fitted into the room, so the next comes in the
+ * same way: a mount read after what it mounts, drawn in the same millimetres,
+ * the same size as it and in its place, not fitted to the room on its own.
+ */
+let importFit: Fit | null = null;
+
 /** What an import did, or why it couldn't: to the console (nothing flat is laid over the room). */
 let lastNotice = { text: '', error: false };
 function notify(text: string, error = false): void {
@@ -1474,7 +1482,11 @@ async function openFiles(files: File[]): Promise<void> {
     // Read in the background, the ring showing how far it has got: a big file takes a while.
     const names = meshes.map((f) => f.name).join(', ');
     loading.start(`Reading ${names}...`); // (the stroke font has no …)
-    const r = readInBackground(files, { progress: (f) => loading.progress(f), budget });
+    const r = readInBackground(files, {
+      progress: (f) => loading.progress(f),
+      budget,
+      keep: importFit,
+    });
     reading = { names, cancel: r.cancel };
     let got;
     try {
@@ -1496,8 +1508,15 @@ async function openFiles(files: File[]): Promise<void> {
     // The frame that draws them is the next: the ring goes once it has.
     void nextFrame().then(() => loading.stop());
     const n = got.objects.length;
-    const scaled =
-      got.scale === 1 ? '' : `, scaled ×${Number(got.scale.toPrecision(3))} to fit the room`;
+    importFit = got.fit;
+    const by = `×${Number(got.scale.toPrecision(3))}`;
+    const scaled = got.fit.kept
+      ? got.scale === 1
+        ? ''
+        : `, scaled ${by} as the last import was`
+      : got.scale === 1
+        ? ''
+        : `, scaled ${by} to fit the room`;
     const holes = got.holes ? `, ${got.holes} hole${got.holes === 1 ? '' : 's'} closed to make solids` : ''; // prettier-ignore
     const fewer = got.simplified ? `, simplified from ${count(got.simplified.from)} faces to ${count(got.simplified.to)}` : ''; // prettier-ignore
     const flat = got.laidFlat ? ', laid flat (its up was Z)' : '';

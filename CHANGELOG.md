@@ -10,6 +10,18 @@ has the detail on each.
 
 New in 2026: none of these were in the 1991 original.
 
+### December 1, 2026
+
+- **Fixed: imports read one after another came in at different scales.** Each import was fitted
+  to the room on its own, so a small model was scaled up to fill most of the room by its own
+  longest side. Two parts in the same millimetres, a 111 mm unit and the 70 mm plate that mounts
+  it, read one at a time, came in ×4.13 and ×8.75: the plate twice as big as it should be. Now the
+  room remembers how its first import was fitted, and later ones come in the same way: the same
+  scale and, drawn about the same origin, in place on one another, as when read together. One
+  that the kept fit would leave outside the room goes in the room's middle at that scale. Only one
+  too big for the room at that scale is fitted on its own. Opening a world or starting a new one
+  forgets the fit.
+
 ### October 29, 2026
 
 - **Rotate tool: dial from anywhere on the circle; rolls hold at the bar's end.** Press anywhere

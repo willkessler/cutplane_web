@@ -57,7 +57,11 @@ export function readInBackground(files: readonly File[], opts: ReadOptions = {})
       // A worker that ran out of memory says little: say what it was.
       reject(new Error(e.message || 'it was too big to read (the browser ran out of memory)'));
     };
-    const request: ImportRequest = { files: [...files], budget: opts.budget ?? FACE_BUDGET };
+    const request: ImportRequest = {
+      files: [...files],
+      budget: opts.budget ?? FACE_BUDGET,
+      keep: opts.keep ?? null,
+    };
     worker.postMessage(request);
   });
   return { result, cancel: () => stop() };

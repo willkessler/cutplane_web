@@ -1,5 +1,6 @@
 import {
-  fitToRoom,
+  fitImport,
+  type Fit,
   roomBox,
   grouper,
   holesClosed,
@@ -87,6 +88,8 @@ export interface Imported {
   /** The files they came from, and the scale they were fitted with. */
   names: string[];
   scale: number;
+  /** How they were fitted (to keep for the next import into the room). */
+  fit: Fit;
   /** Holes closed to make solids of surfaces that weren't. */
   holes: number;
   /** When there were more faces than the budget: how many, and how many came in. */
@@ -112,6 +115,8 @@ export interface ReadOptions {
   progress?: Progress | undefined;
   /** The most faces to come in as (Infinity for every one). */
   budget?: number | undefined;
+  /** The fit the room's last import was given, to put this one in the same way. */
+  keep?: Fit | null | undefined;
 }
 
 /**
@@ -121,7 +126,7 @@ export interface ReadOptions {
  */
 export async function readMeshFiles(
   files: readonly File[],
-  { progress, budget = FACE_BUDGET }: ReadOptions = {},
+  { progress, budget = FACE_BUDGET, keep }: ReadOptions = {},
 ): Promise<Imported> {
   const byName = new Map(files.map((f) => [f.name, f]));
   await simplifierReady();
@@ -219,9 +224,10 @@ export async function readMeshFiles(
   let holes = 0;
   for (const o of preorder(objects)) holes += holesClosed.get(o) ?? 0;
   progress?.(1);
-  const scale = objects.length ? fitToRoom(objects) : 1;
+  // A drawing is laid on the floor whatever the fit: it doesn't keep or take one.
+  const fit = objects.length ? fitImport(objects, flat.length ? null : keep) : { scale: 1, offset: [0, 0, 0] as Fit['offset'] }; // prettier-ignore
   onFloor(flat);
-  return { objects, names, scale, holes, simplified, missing: [...missing], laidFlat, plan }; // prettier-ignore
+  return { objects, names, scale: fit.scale, fit, holes, simplified, missing: [...missing], laidFlat, plan }; // prettier-ignore
 }
 
 export type ExportFormat = 'glb' | 'obj' | 'stl';

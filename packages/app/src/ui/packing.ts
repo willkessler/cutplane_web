@@ -1,5 +1,6 @@
 import { Brep, createObject, type BrepData, type CutObject } from '@cutplane/kernel';
 import type { Imported } from './files.ts';
+import type { Fit } from '@cutplane/formats';
 
 // What crosses between the page and the worker that reads model files (importer.ts).
 
@@ -55,6 +56,7 @@ export function unpack(packed: readonly PackedObject[]): CutObject[] {
 export interface ImportRequest {
   files: File[];
   budget: number;
+  keep: Fit | null;
 }
 export type ImportReply =
   | { kind: 'progress'; fraction: number }
