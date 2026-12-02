@@ -23,7 +23,7 @@ see their cross-sections. Vertices, edges and faces are picked and edited where 
 > as the original's kind of polygon faces. The saw, pencil (in the plane or across a face), union
 > tool, magnet, grabber, pan tool, magnifier, group tool and the measure pad all work too. The
 > camera shows what it sees on a small screen in the room above it. A
-> **?** in the room shows the controls. Models in glTF, OBJ, STL, Open Inventor, VRML and DXF can
+> **?** in the room shows the controls. Models in glTF, OBJ, STL, COLLADA, Open Inventor, VRML and DXF can
 > be dropped on the page (a 2D DXF plan comes in as flat faces, ready to pull up into walls), the world exports to glTF (it opens in Blender), OBJ and STL, and every
 > change is autosaved in the browser with its undo history.
 >
@@ -51,15 +51,15 @@ docker compose --profile prod up web       # production image at http://localhos
 
 ## Layout
 
-| Package              | Purpose                                                                         |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `packages/kernel`    | Half-edge B-rep, Euler operators, sectioning, selection (no DOM, no three.js)   |
-| `packages/formats`   | `.cut` / `.rsc` / `.dcl` / `.icon` I/O; OBJ, STL and glTF import and export     |
-| `packages/booleans`  | manifold-3d adapter, with coplanar face re-merge back into the B-rep            |
-| `packages/cpl`       | CPL assembler, virtual machine, disassembler and debugger                       |
-| `packages/behaviors` | The world CPL runs in: host API, C routines, the environment's tools            |
-| `packages/app`       | three.js renderer, input and full-screen work mode, UI                          |
-| `packages/mcp`       | MCP server: an agent works the running app by hand ([docs/MCP.md](docs/MCP.md)) |
+| Package              | Purpose                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `packages/kernel`    | Half-edge B-rep, Euler operators, sectioning, selection (no DOM, no three.js)                    |
+| `packages/formats`   | `.cut` / `.rsc` / `.dcl` / `.icon` I/O; OBJ, STL and glTF import and export (COLLADA import too) |
+| `packages/booleans`  | manifold-3d adapter, with coplanar face re-merge back into the B-rep                             |
+| `packages/cpl`       | CPL assembler, virtual machine, disassembler and debugger                                        |
+| `packages/behaviors` | The world CPL runs in: host API, C routines, the environment's tools                             |
+| `packages/app`       | three.js renderer, input and full-screen work mode, UI                                           |
+| `packages/mcp`       | MCP server: an agent works the running app by hand ([docs/MCP.md](docs/MCP.md))                  |
 
 ## Deploying
 

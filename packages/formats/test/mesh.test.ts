@@ -18,6 +18,7 @@ import {
   holesClosed,
   meshFaces,
   readCut,
+  readDae,
   readGltf,
   readObj,
   readStl,
@@ -355,6 +356,72 @@ describe('glTF colours from textures', () => {
     // Without a decoder, the material's own colour.
     const [plain] = await readGltf(glb);
     expect(plain!.color).toEqual([255, 255, 255]);
+  });
+});
+
+describe('COLLADA', () => {
+  // A unit cube as six quads (wound outward), in inches with Z up, red, placed by a node
+  // that moves it 10 along x and doubles it; and a library node instanced twice, as a group.
+  const cube = `<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset><unit name="inch" meter="0.0254"/><up_axis>Z_UP</up_axis></asset>
+  <!-- a comment, <with> markup in it -->
+  <library_effects><effect id="red-fx"><profile_COMMON><technique sid="common">
+    <lambert><diffuse><color>1 0 0 1</color></diffuse></lambert>
+  </technique></profile_COMMON></effect></library_effects>
+  <library_materials><material id="red" name="Red &amp; shiny"><instance_effect url="#red-fx"/></material></library_materials>
+  <library_geometries><geometry id="g" name="cube"><mesh>
+    <source id="g-pos"><float_array id="g-arr" count="24">0 0 0 1 0 0 1 1 0 0 1 0 0 0 1 1 0 1 1 1 1 0 1 1</float_array>
+      <technique_common><accessor source="#g-arr" count="8" stride="3"/></technique_common></source>
+    <vertices id="g-v"><input semantic="POSITION" source="#g-pos"/></vertices>
+    <polylist count="6" material="m">
+      <input semantic="VERTEX" source="#g-v" offset="0"/>
+      <vcount>4 4 4 4 4 4</vcount>
+      <p>0 3 2 1 4 5 6 7 0 1 5 4 2 3 7 6 0 4 7 3 1 2 6 5</p>
+    </polylist>
+  </mesh></geometry></library_geometries>
+  <library_nodes><node id="part" name="part"><instance_geometry url="#g"/></node></library_nodes>
+  <library_visual_scenes><visual_scene id="s">
+    <node id="n" name="block">
+      <translate>10 0 0</translate><scale>2 2 2</scale>
+      <instance_geometry url="#g"><bind_material><technique_common>
+        <instance_material symbol="m" target="#red"/>
+      </technique_common></bind_material></instance_geometry>
+    </node>
+    <node name="pair">
+      <node><translate>-20 0 0</translate><instance_node url="#part"/></node>
+      <node><matrix>1 0 0 -30  0 1 0 0  0 0 1 0  0 0 0 1</matrix><instance_node url="#part"/></node>
+    </node>
+  </visual_scene></library_visual_scenes>
+  <scene><instance_visual_scene url="#s"/></scene>
+</COLLADA>`;
+
+  it("reads nodes placed, scaled and instanced, in its units (inches) into millimetres, Z up as the room's Y", () => {
+    const [block, pair] = readDae(cube);
+    expect(block!.name).toBe('block');
+    expect(block!.brep.numFaces).toBe(6);
+    expect(block!.color).toEqual([255, 0, 0]);
+    expect(volume(block!.brep) / (2 * 25.4) ** 3).toBeCloseTo(1, 3); // (on the grid)
+    const b = roomBox([block!])!;
+    expect(b.lo).toEqual([254, 0, -50.8].map((v) => expect.closeTo(v, 1)));
+    expect(b.hi).toEqual([304.8, 50.8, 0].map((v) => expect.closeTo(v, 1)));
+    // The node holding two instances of a library node comes in as their group.
+    expect(pair!.children).toHaveLength(2);
+    const p = roomBox(pair!.children)!;
+    expect(p.lo[0]).toBeCloseTo(-30 * 25.4, 0);
+    expect(p.hi[0]).toBeCloseTo(-19 * 25.4, 0);
+  });
+
+  it('reads triangles, and turns the winding of a mirrored node so the solid stays outward', () => {
+    const dae = cube
+      .replace('<scale>2 2 2</scale>', '<scale>-1 1 1</scale><rotate>0 0 1 90</rotate>')
+      .replace(/<node name="pair">[\s\S]*?<\/node>\s*<\/node>/, '');
+    const [o] = readDae(dae);
+    expect(volume(o!.brep) / 25.4 ** 3).toBeCloseTo(1, 3);
+  });
+
+  it("says what is wrong with a file that isn't COLLADA", () => {
+    expect(() => readDae('<svg></svg>')).toThrow(/not a COLLADA file/);
   });
 });
 

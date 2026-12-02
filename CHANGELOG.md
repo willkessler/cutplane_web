@@ -12,6 +12,12 @@ New in 2026: none of these were in the 1991 original.
 
 ### December 1, 2026
 
+- **COLLADA (`.dae`) models open.** Open or drop a `.dae`, as SketchUp, FreeCAD, Blender and
+  many CAD tools write them: its nodes as placed (matrices, moves, turns and scales, library nodes
+  instanced), its triangles, polygons, fans and strips, each material's diffuse colour. The file's
+  `<unit>` brings it into millimetres and its `<up_axis>` stands it up, so a part drawn in inches
+  or metres with Z up comes in the size and way up it was drawn. Read in the background like the
+  other formats, simplified past the face budget, holes closed to make solids.
 - **Fixed: imports read one after another came in at different scales.** Each import was fitted
   to the room on its own, so a small model was scaled up to fill most of the room by its own
   longest side. Two parts in the same millimetres, a 111 mm unit and the 70 mm plate that mounts

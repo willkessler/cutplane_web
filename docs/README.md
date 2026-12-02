@@ -379,6 +379,11 @@ covers the room while you work).
   - a `.cut` world (or a `.rsc` or `.icon`) becomes the world being edited;
   - **OBJ, STL and glTF** models (`.obj`, `.stl`, `.glb`, `.gltf`) are **added** to the world, as
     one step that undo takes back out. Drop an OBJ's `.mtl`, or a `.gltf`'s `.bin`, along with it.
+  - So are **COLLADA** files (`.dae`, as SketchUp, FreeCAD and Blender write them): the scene's
+    nodes as placed (matrices, moves, turns, scales, library nodes instanced), triangles,
+    polygons, fans and strips, each material's diffuse colour. Its `<unit>` brings it into
+    millimetres and its `<up_axis>` stands it up, so one in inches or metres, Z up, comes in the
+    size and way up it was drawn. A node holding several comes in as a group.
   - So are the **SGI era's formats**: **Open Inventor** (`.iv`, ASCII or binary), **VRML 1.0
     and 2.0** (`.wrl`), and **DXF** (`.dxf`: polyface and
     polygon meshes, 3DFACEs, blocks placed by INSERT, an object per layer in AutoCAD's colours,

@@ -4,6 +4,7 @@ import {
   roomBox,
   grouper,
   holesClosed,
+  readDae,
   readDxf,
   readGltf,
   readInventor,
@@ -22,7 +23,7 @@ import { mat4, preorder, ROOM, type CutObject, type Rgb } from '@cutplane/kernel
 
 /** What a file is to Cutplane, by its extension. */
 export type FileKind =
-  'cut' | 'obj' | 'mtl' | 'stl' | 'glb' | 'gltf' | 'bin' | 'iv' | 'dxf' | 'image' | 'other';
+  'cut' | 'obj' | 'mtl' | 'stl' | 'glb' | 'gltf' | 'bin' | 'iv' | 'dxf' | 'dae' | 'image' | 'other';
 
 /** A file's name without .gz: model.iv.gz is a model.iv, gzipped. */
 const ungz = (name: string) => name.replace(/\.gz$/i, '');
@@ -30,7 +31,8 @@ const ungz = (name: string) => name.replace(/\.gz$/i, '');
 export function kindOf(name: string): FileKind {
   const ext = /\.([^.]+)$/.exec(ungz(name).toLowerCase())?.[1] ?? '';
   if (ext === 'cut' || ext === 'rsc' || ext === 'icon') return 'cut';
-  if (['obj', 'mtl', 'stl', 'glb', 'gltf', 'bin', 'dxf'].includes(ext)) return ext as FileKind;
+  if (['obj', 'mtl', 'stl', 'glb', 'gltf', 'bin', 'dxf', 'dae'].includes(ext))
+    return ext as FileKind;
   // VRML's own gzipped files are .wrz.
   if (ext === 'iv' || ext === 'wrl' || ext === 'vrml' || ext === 'wrz') return 'iv';
   // A model's textures, dropped with it: the SGI's own images, and the web's.
@@ -39,11 +41,11 @@ export function kindOf(name: string): FileKind {
 }
 
 /** The kinds that are models to add to the world. */
-export const MESH_KINDS: readonly FileKind[] = ['obj', 'stl', 'glb', 'gltf', 'iv', 'dxf'];
+export const MESH_KINDS: readonly FileKind[] = ['obj', 'stl', 'glb', 'gltf', 'iv', 'dxf', 'dae'];
 
 /** Files Open and drag and drop take. */
 export const ACCEPT =
-  '.cut,.rsc,.icon,.obj,.mtl,.stl,.glb,.gltf,.bin,.iv,.wrl,.vrml,.wrz,.dxf,.gz,.rgb,.rgba,.bw,.sgi,.png,.jpg,.jpeg';
+  '.cut,.rsc,.icon,.obj,.mtl,.stl,.glb,.gltf,.bin,.iv,.wrl,.vrml,.wrz,.dxf,.dae,.gz,.rgb,.rgba,.bw,.sgi,.png,.jpg,.jpeg';
 
 /** A file's bytes, unzipped if it was gzipped (by its first two bytes, whatever its name). */
 async function bytes(f: File): Promise<Uint8Array<ArrayBuffer>> {
@@ -185,6 +187,7 @@ export async function readMeshFiles(
       else if (kind === 'iv')
         got = readInventor(await bytes(f), opts(f)); // text or binary
       else if (kind === 'dxf') got = readDxf(await latin1(f), opts(f));
+      else if (kind === 'dae') got = readDae(await utf8(f), opts(f));
       else if (kind === 'glb') got = await readGltf(await bytes(f), {}, decodeImage, opts(f));
       else if (kind === 'gltf') {
         const text = await utf8(f);

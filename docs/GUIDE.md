@@ -300,7 +300,8 @@ Click the camera again to put the view away.
   comes as several files (an OBJ with its `.mtl` and textures, a `.gltf` with its `.bin`, a
   terrain with its `.rgb`) can be dropped as the folder it came in:
   - a **`.cut`** world from 3Form or Cutplane replaces the world;
-  - **models** are added to it: glTF (`.glb`, `.gltf`), OBJ (with its `.mtl`), STL, and the SGI
+  - **models** are added to it: glTF (`.glb`, `.gltf`), OBJ (with its `.mtl`), STL, COLLADA
+    (`.dae`, as SketchUp and FreeCAD write it, in its own units and up), and the SGI
     era's Open Inventor (`.iv`, text or binary), VRML (`.wrl`) and DXF, gzipped or not
     (`.iv.gz`). A file comes in as one group; **G** takes it apart. A **2D DXF** (a floor plan:
     lines, no surfaces) comes in as flat faces on the room's floor, one for each region its lines close
