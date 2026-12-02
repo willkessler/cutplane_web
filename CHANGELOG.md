@@ -12,6 +12,11 @@ New in 2026: none of these were in the 1991 original.
 
 ### December 1, 2026
 
+- **A zip opens as its files.** Drop or open a `.zip` (or SketchUp's `.kmz`) and the files in it
+  come in as if dropped together, as a folder's do: two `.dae` parts zipped together, an OBJ with
+  its `.mtl` and textures. Folders inside it, a zip inside it, and the `__MACOSX` forks macOS
+  zips carry are taken care of. Read with the browser's own inflate; a damaged or encrypted zip
+  says so.
 - **COLLADA (`.dae`) models open.** Open or drop a `.dae`, as SketchUp, FreeCAD, Blender and
   many CAD tools write them: its nodes as placed (matrices, moves, turns and scales, library nodes
   instanced), its triangles, polygons, fans and strips, each material's diffuse colour. The file's

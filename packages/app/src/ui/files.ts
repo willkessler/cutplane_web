@@ -45,7 +45,7 @@ export const MESH_KINDS: readonly FileKind[] = ['obj', 'stl', 'glb', 'gltf', 'iv
 
 /** Files Open and drag and drop take. */
 export const ACCEPT =
-  '.cut,.rsc,.icon,.obj,.mtl,.stl,.glb,.gltf,.bin,.iv,.wrl,.vrml,.wrz,.dxf,.dae,.gz,.rgb,.rgba,.bw,.sgi,.png,.jpg,.jpeg';
+  '.cut,.rsc,.icon,.obj,.mtl,.stl,.glb,.gltf,.bin,.iv,.wrl,.vrml,.wrz,.dxf,.dae,.zip,.kmz,.gz,.rgb,.rgba,.bw,.sgi,.png,.jpg,.jpeg';
 
 /** A file's bytes, unzipped if it was gzipped (by its first two bytes, whatever its name). */
 async function bytes(f: File): Promise<Uint8Array<ArrayBuffer>> {

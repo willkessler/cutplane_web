@@ -379,6 +379,8 @@ covers the room while you work).
   - a `.cut` world (or a `.rsc` or `.icon`) becomes the world being edited;
   - **OBJ, STL and glTF** models (`.obj`, `.stl`, `.glb`, `.gltf`) are **added** to the world, as
     one step that undo takes back out. Drop an OBJ's `.mtl`, or a `.gltf`'s `.bin`, along with it.
+  - A **`.zip`** (or SketchUp's `.kmz`) opens as its files would dropped together, as a folder
+    does: folders and a zip inside it opened too, macOS's `__MACOSX` forks left out (new).
   - So are **COLLADA** files (`.dae`, as SketchUp, FreeCAD and Blender write them): the scene's
     nodes as placed (matrices, moves, turns, scales, library nodes instanced), triangles,
     polygons, fans and strips, each material's diffuse colour. Its `<unit>` brings it into

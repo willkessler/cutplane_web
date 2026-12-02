@@ -298,7 +298,8 @@ Click the camera again to put the view away.
 - **Open…** (top bar), or drop files anywhere on the page. Drop a **folder** and everything in
   it (folders inside it too) comes in as if its files were dropped together, so a model that
   comes as several files (an OBJ with its `.mtl` and textures, a `.gltf` with its `.bin`, a
-  terrain with its `.rgb`) can be dropped as the folder it came in:
+  terrain with its `.rgb`) can be dropped as the folder it came in. A **`.zip`** of them opens the
+  same way (a zip inside it too), and so does SketchUp's **`.kmz`**:
   - a **`.cut`** world from 3Form or Cutplane replaces the world;
   - **models** are added to it: glTF (`.glb`, `.gltf`), OBJ (with its `.mtl`), STL, COLLADA
     (`.dae`, as SketchUp and FreeCAD write it, in its own units and up), and the SGI

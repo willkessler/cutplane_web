@@ -102,6 +102,7 @@ import {
   type ExportFormat,
 } from './ui/files.ts';
 import { droppedFiles } from './ui/drop.ts';
+import { isZip, withZipsOpened } from './ui/zip.ts';
 import { Cancelled, readInBackground } from './ui/importer.ts';
 import { LoadingRing } from './render/loadingring.ts';
 import { AppStage } from './world/stage.ts';
@@ -1461,6 +1462,14 @@ function notify(text: string, error = false): void {
  * as one undoable step.
  */
 async function openFiles(files: File[]): Promise<void> {
+  // A zip opens as its files would (a folder of them, zipped).
+  if (files.some((f) => isZip(f.name)))
+    try {
+      files = await withZipsOpened(files);
+    } catch (err) {
+      notify(`Couldn't open ${(err as Error).message}`, true);
+      return;
+    }
   const cut = files.find((f) => kindOf(f.name) === 'cut');
   const meshes = files.filter((f) => MESH_KINDS.includes(kindOf(f.name)));
   if (!cut && meshes.length === 0) {
