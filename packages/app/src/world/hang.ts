@@ -25,8 +25,15 @@ const MOST_PULL = 3;
 const SPIN_DAMPING = 1.6;
 /** Physics steps: no longer than this (a second). */
 const LONGEST_STEP = 1 / 240;
-/** An obstacle it is already into deeper than this as it's taken (room units) is left out: it was overlapping. */
+/** An obstacle it is into deeper than this as it's taken (room units) it passes through, till they're apart. */
 const OVERLAP = 1;
+/**
+ * Solver groups (Rapier's: who pushes whom; contacts are still found): the held
+ * object's colliders, and an obstacle it's passing through, which don't push each other.
+ */
+const HELD = (0x0001 << 16) | 0xffff;
+const PASSED = (0x0002 << 16) | 0xfffe;
+const ALL = 0xffffffff;
 const GRIP = 0.9;
 
 type V3 = [number, number, number];
@@ -121,11 +128,13 @@ export class Hang {
   /** Where the crosshair would have it held, in the room. */
   private target: V3;
   private readonly matrix = new THREE.Matrix4();
-  /** How many obstacles were left out, as it was taken already into them. */
+  /** How many obstacles it was taken already into (it passes through them till it's out). */
   readonly overlapping: number;
 
-  /** Its obstacles it was taken already into: out of the way while it's held. */
-  private readonly off: RAPIER.Collider[] = [];
+  /** Its own colliders, a convex hull a part. */
+  private readonly own: RAPIER.Collider[] = [];
+  /** Obstacles it's still in, having been taken in them: solid again once it's out. */
+  private through: RAPIER.Collider[] = [];
 
   constructor(
     private readonly scene: HangScene,
@@ -137,36 +146,29 @@ export class Hang {
     this.body = world.createRigidBody(
       R.RigidBodyDesc.dynamic().setCcdEnabled(true).setAngularDamping(SPIN_DAMPING),
     );
-    const own: RAPIER.Collider[] = [];
+    const own = this.own;
     for (const part of parts.filter((p) => p.length >= 12)) {
       const make = (desc: RAPIER.ColliderDesc | null) =>
-        desc && own.push(world.createCollider(desc.setDensity(1).setFriction(GRIP), this.body));
+        desc && own.push(world.createCollider(desc.setDensity(1).setFriction(GRIP).setSolverGroups(HELD), this.body)); // prettier-ignore
       try {
         make(R.ColliderDesc.convexHull(sampled(part)) ?? slab(R, part));
       } catch {
         make(slab(R, part));
       }
     }
-    // What it's already into as it's taken (an import laid over another) isn't in its way:
-    // pushed out of it at once, it would leap.
+    // What it's already into as it's taken (two imports laid over each other, one mounted on
+    // the other) it passes through: pushed out of it at once, it would leap. Once it's out of
+    // it, it meets it again.
     const was = world.timestep;
     world.timestep = 1e-9;
     world.step();
     world.timestep = was;
-    let left = 0;
-    for (const f of fixed) {
-      let deep = false;
-      for (const c of own)
-        world.contactPair(c, f, (m) => {
-          for (let i = 0; i < m.numContacts(); i++) if (m.contactDist(i) < -OVERLAP) deep = true;
-        });
-      if (deep) {
-        f.setEnabled(false);
-        this.off.push(f);
-        left++;
+    for (const f of fixed)
+      if (this.into(f)) {
+        f.setSolverGroups(PASSED);
+        this.through.push(f);
       }
-    }
-    this.overlapping = left;
+    this.overlapping = this.through.length;
 
     this.hold = [...pivot];
     this.target = [...pivot];
@@ -227,7 +229,29 @@ export class Hang {
       });
       this.world.step();
     }
+    // Out of what it was taken in: it meets it again.
+    if (this.through.length)
+      this.through = this.through.filter((f) => {
+        if (this.into(f)) return true;
+        f.setSolverGroups(ALL);
+        return false;
+      });
     return this.pose();
+  }
+
+  /** How many obstacles it's still passing through, having been taken in them. */
+  get passing(): number {
+    return this.through.length;
+  }
+
+  /** Is it into `f` deeper than touching (as of the last step's contacts)? */
+  private into(f: RAPIER.Collider): boolean {
+    let deep = false;
+    for (const c of this.own)
+      this.world.contactPair(c, f, (m) => {
+        for (let i = 0; i < m.numContacts(); i++) if (m.contactDist(i) < -OVERLAP) deep = true;
+      });
+    return deep;
   }
 
   /** Where it is, room → room from where it was taken (row vectors, as the world's placements). */
@@ -253,7 +277,7 @@ export class Hang {
   free(): void {
     this.world.removeRigidBody(this.hand);
     this.world.removeRigidBody(this.body);
-    for (const f of this.off) f.setEnabled(true);
+    for (const f of this.through) f.setSolverGroups(ALL);
   }
 
   private toRoom(p: V3): V3 {

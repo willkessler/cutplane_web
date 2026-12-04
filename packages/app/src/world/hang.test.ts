@@ -102,7 +102,7 @@ describe('dangling among the other objects (new)', () => {
     h.free();
   });
 
-  it("leaves out what it's already into as it's taken, rather than leaping out of it", async () => {
+  it("passes through what it's already into as it's taken (not leaping out); once out, meets it again", async () => {
     const R = await loadRapier();
     const into = triangles([280, -100, -100], [400, 0, 100]); // the plate's lower half inside it
     const h = new Hang(scene(R, [into]), { parts: [PLATE], pivot: TOP, hinge: null });
@@ -110,6 +110,13 @@ describe('dangling among the other objects (new)', () => {
     const end = placed(PLATE, run(h, 0.5));
     const was = placed(PLATE, mat4.identity());
     end.forEach((p, i) => expect(Math.hypot(...p.map((v, k) => v - was[i]![k]!))).toBeLessThan(5));
+    expect(h.passing).toBe(1);
+    // Lifted out of it, it's solid again: let back down, it stands on its top.
+    run(h, 1, [0, 400, 0]);
+    expect(h.passing).toBe(0);
+    run(h, 1.5, [0, -400, 0]);
+    const back = placed(PLATE, h.pose());
+    expect(Math.min(...back.map((p) => p[1]))).toBeGreaterThan(-3);
     h.free();
   });
 

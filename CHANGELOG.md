@@ -21,8 +21,13 @@ New in 2026: none of these were in the 1991 original.
   on a spring (a joint's motors, firm in the air, giving way when jammed) from a point the drag
   carries. The other objects are kept from one pick-up to the next, so a big scene's pause
   (about a fifth of a second for a 200,000-triangle model) comes once, not each time.
-  Something already overlapping what it's taken from (two imports laid over each other) isn't
-  flung out of it. Until Rapier has loaded, the old swing on its own stands in.
+  Something taken from inside another (two imports laid over each other, a mount read in place
+  on what it mounts) passes through it rather than being flung out, and meets it again as soon
+  as it's out of it. Until Rapier has loaded, the old swing on its own stands in.
+- **Fixed: a part taken off another went through it for good.** Taken from where it overlapped
+  another object (Larry's mount, read in place on the T240), what it overlapped was left out
+  for the whole drag, so carried back it went straight into it. Now it's passed through only
+  until the two are apart.
 
 ### December 1, 2026
 

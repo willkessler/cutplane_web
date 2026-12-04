@@ -1008,8 +1008,10 @@ older versions of the format are normalised to the latest one on save.
   put where the body has got to. The other objects are trimeshes (oriented, internal edges
   fixed) in a `HangScene` kept between holds, built again only for objects whose shape or
   placement changed (a 200,000-triangle model takes about 0.2 s; a step about 1 ms). One the
-  held object is already into as it's taken (an import laid over another) is left out for that
-  hold rather than flinging it out. Let go, its velocity and spin go to the fall that follows.
+  held object is already into as it's taken (an import laid over another, a mount on what it
+  mounts) it passes through rather than being flung out of it: that obstacle's solver groups are
+  set so the two don't push each other (their contacts are still found), and once no contact
+  between them is deeper than a unit, it's solid again. Let go, its velocity and spin go to the fall that follows.
 - **The magnet's ghost** (`world/magnet.ts`): a press with the magnet tells it what it took
   (`Magnet.grab`): a face, and the point taken on it (the Selectable's point, kept in the
   object's own coordinates). Each frame of the drag, `Runtime.faceUnder` runs the picking
