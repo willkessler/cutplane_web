@@ -43,6 +43,20 @@ export function solve3(m: number[][], b: V3): V3 | null {
   return [0, 1, 2].map((k) => det3(m.map((row, i) => row.map((v, j) => (j === k ? b[i]! : v)))) / d) as V3; // prettier-ignore
 }
 
+/** Held by an edge: the edge's direction (it swings only about it); else null. */
+export function edgeHinge(rt: Runtime, part: CutObject, pick: Pick): V3 | null {
+  if (pick.kind !== 'edge') return null;
+  try {
+    const g = rt.world(part);
+    const [a, b] = part.brep.edgeVertices(pick.id);
+    const d: V3 = [g.x(b) - g.x(a), g.y(b) - g.y(a), g.z(b) - g.z(a)];
+    const len = Math.hypot(...d);
+    return len > 1e-9 ? scale(d, 1 / len) : null;
+  } catch {
+    return null; // (an edge gone already: held by a point)
+  }
+}
+
 export class Dangle {
   /** Each weighed point (x y z) where the root's placement puts it, and its share of the weight. */
   private readonly points: Float64Array;
@@ -111,19 +125,7 @@ export class Dangle {
     const step = Math.max(1, Math.ceil(points.length / MOST_POINTS));
     const ps = points.filter((_, i) => i % step === 0);
     const ws = weights.filter((_, i) => i % step === 0);
-    let hinge: V3 | null = null;
-    if (pick.kind === 'edge') {
-      try {
-        const g = rt.world(part);
-        const [a, b] = part.brep.edgeVertices(pick.id);
-        const d: V3 = [g.x(b) - g.x(a), g.y(b) - g.y(a), g.z(b) - g.z(a)];
-        const len = Math.hypot(...d);
-        if (len > 1e-9) hinge = scale(d, 1 / len);
-      } catch {
-        // (An edge gone already: held by a point.)
-      }
-    }
-    return new Dangle(rt, root, ps, ws, [...pick.at] as V3, hinge);
+    return new Dangle(rt, root, ps, ws, [...pick.at] as V3, edgeHinge(rt, part, pick));
   }
 
   /** Where it's held now, in the room. */

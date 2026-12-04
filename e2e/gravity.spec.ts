@@ -262,6 +262,44 @@ test('a double click with the globe: gravity always; what is dragged dangles fro
   expect(errors).toEqual([]);
 });
 
+test('dangling, it meets the other objects: let down onto the cube as it is carried, it tips and lies on it (new)', async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(120_000);
+  const errors = await open(page, 'sample=cube');
+  await set(page, { yaw: -30, pitch: 15, z: 0 });
+  await alwaysFalling(page);
+  // A plate 300 long lying on the floor to the cube's right (the cube is -382 to -182 up).
+  await page.evaluate(() => window.__cutplane!.direct('add', { kind: 'box', size: [300, 20, 100], center: [330, -372, 0] })); // prettier-ignore
+  await settled(page);
+  await expect.poll(() => lows(page), { timeout: 30_000 }).toEqual([0, 0]);
+  // Taken near its left end, lifted: it hangs from there, among the others now.
+  await set(page, { z: 0, x: 190, y: -372 });
+  await page.evaluate(() => window.__cutplane!.press());
+  const to = async (x: number, y: number) => {
+    await set(page, { x, y });
+    await page.waitForTimeout(16);
+  };
+  for (let y = -364; y <= 200; y += 8) await to(190, y);
+  expect(await gravity(page)).toMatchObject({ dangling: true, among: true });
+  await page.waitForTimeout(1500); // hanging still
+  // Over the cube (it clears the top), let down till its foot is on it near the left edge...
+  for (let x = 190; x >= -90; x -= 8) await to(x, 200);
+  await page.waitForTimeout(1000);
+  for (let y = 200; y >= 125; y -= 4) await to(-90, y);
+  // ...and slid across and down: its foot catches, it tips and comes to lie on the top.
+  for (let i = 1; i <= 150; i++) await to(-90 + 2 * i, 125 - (297 * i) / 150);
+  await page.waitForTimeout(1500);
+  if (SHOTS && browserName === 'chromium') await page.screenshot({ path: `${SHOTS}/dangle-onto.png` }); // prettier-ignore
+  await page.evaluate(() => window.__cutplane!.release());
+  expect((await gravity(page)).dangling).toBe(false);
+  // Let go, it settles there: on the cube, a cube's height up, not on the floor.
+  await settled(page);
+  await expect.poll(() => lows(page), { timeout: 30_000 }).toEqual([0, 200]);
+  expect(errors).toEqual([]);
+});
+
 test('held by an edge, it swings about the edge alone, which keeps its slant', async ({ page }) => {
   test.setTimeout(90_000);
   const errors = await open(page, 'sample=cube');

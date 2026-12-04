@@ -89,7 +89,7 @@ export function staysPut(fall: Fall, body: number): boolean {
 }
 
 /** The world-space box of some points. */
-function bounds(parts: Float32Array[]): [number[], number[]] {
+export function bounds(parts: Float32Array[]): [number[], number[]] {
   const lo = [Infinity, Infinity, Infinity];
   const hi = [-Infinity, -Infinity, -Infinity];
   for (const p of parts)
@@ -215,7 +215,7 @@ export function motionAt(fall: Fall, body: number, i: number, middle: THREE.Vect
 }
 
 /** A part's points, at most HULL_POINTS of them. */
-function sampled(part: Float32Array): Float32Array {
+export function sampled(part: Float32Array): Float32Array {
   const n = part.length / 3;
   if (n <= HULL_POINTS) return part;
   const out = new Float32Array(HULL_POINTS * 3);
@@ -227,7 +227,7 @@ function sampled(part: Float32Array): Float32Array {
 }
 
 /** A flat part (no hull: a lamina) as a thin box round it. */
-function slab(R: typeof RAPIER, part: Float32Array): RAPIER.ColliderDesc | null {
+export function slab(R: typeof RAPIER, part: Float32Array): RAPIER.ColliderDesc | null {
   if (part.length < 3) return null;
   const [lo, hi] = bounds([part]);
   const h = [0, 1, 2].map((k) => Math.max(0.5, (hi[k]! - lo[k]!) / 2));

@@ -705,6 +705,11 @@ export class ModelView {
   }
 
   /** An object's triangles in the world, as drawn now (x y z × 3 a triangle). */
+  /** What an object's mesh was built from (its shape), or undefined if it isn't drawn: for telling it changed. */
+  shapeKey(o: CutObject): string | undefined {
+    return this.models.find((x) => x.object === o)?.key;
+  }
+
   triangles(o: CutObject): Float32Array | null {
     const model = this.models.find((x) => x.object === o);
     if (model?.moving !== undefined) this.finish(model);

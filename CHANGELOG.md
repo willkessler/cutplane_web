@@ -10,6 +10,20 @@ has the detail on each.
 
 New in 2026: none of these were in the 1991 original.
 
+### December 3, 2026
+
+- **What dangles meets the other objects.** With gravity always on, something picked up and
+  carried no longer passes through everything else. It bumps and swings off what it's carried
+  against. Slid across the top of another object and let down onto it, its foot catches, it tips
+  and comes to lie on top, as you'd lay a plate on a box. Pushed into something it can't go
+  through, it stops there and the crosshair goes on without it; brought back, it follows again.
+  Let go, it falls on as it was moving. It's Rapier, live while you drag: the held object hangs
+  on a spring (a joint's motors, firm in the air, giving way when jammed) from a point the drag
+  carries. The other objects are kept from one pick-up to the next, so a big scene's pause
+  (about a fifth of a second for a 200,000-triangle model) comes once, not each time.
+  Something already overlapping what it's taken from (two imports laid over each other) isn't
+  flung out of it. Until Rapier has loaded, the old swing on its own stands in.
+
 ### December 1, 2026
 
 - **A zip opens as its files.** Drop or open a `.zip` (or SketchUp's `.kmz`) and the files in it

@@ -347,7 +347,9 @@ undo away.
     is picked whole, and once dragged it **dangles** from where it was taken: from a corner (or
     from inside, or a face) it swings freely about that point until its weight hangs below it;
     from an edge it swings about the edge alone, which keeps its slant. Moving the crosshair
-    swings it. Let go and it drops. Undo and redo are left be. Another double click turns it off.
+    swings it. New: it meets the other objects as it's carried, so it can be slid onto one and
+    tip until it lies flat on it; pushed into one, it stops there and the crosshair goes on
+    (brought back, it follows). Let go and it drops, moving as it was. Undo and redo are left be. Another double click turns it off.
 
 ![The pencil's triangle, extruded into a prism through the plane](images/m6-pencil.png)
 
@@ -995,6 +997,19 @@ older versions of the format are normalised to the latest one on save.
   edge held (a hinge), under gravity and the crosshair's acceleration, damped, integrated four
   steps a frame. The click's vertex, edge, face or inside comes from `Runtime.wholePicks`, kept
   as a click is collapsed to the whole object (`Runtime.dangling` makes every object pick whole).
+  That pendulum is only a stand-in while Rapier loads (it starts loading when gravity is turned
+  on). Then the held object hangs **among the others** (`world/hang.ts`): a live Rapier world,
+  the held group one dynamic body (a convex hull per part), tied by a generic joint to a
+  kinematic body the crosshair's drag carries. The joint's linear axes are motors (a spring,
+  5 Hz, critically damped, pulling no harder than three times its weight), solved with the
+  contacts so it stays steady and gives way when jammed; held by an edge, the joint also locks
+  the turn to that edge. The drag still moves what's picked by each step (`TRANS`); each frame
+  that step carries the joint's anchor, Rapier steps (at most 1/240 s a step), and the group is
+  put where the body has got to. The other objects are trimeshes (oriented, internal edges
+  fixed) in a `HangScene` kept between holds, built again only for objects whose shape or
+  placement changed (a 200,000-triangle model takes about 0.2 s; a step about 1 ms). One the
+  held object is already into as it's taken (an import laid over another) is left out for that
+  hold rather than flinging it out. Let go, its velocity and spin go to the fall that follows.
 - **The magnet's ghost** (`world/magnet.ts`): a press with the magnet tells it what it took
   (`Magnet.grab`): a face, and the point taken on it (the Selectable's point, kept in the
   object's own coordinates). Each frame of the drag, `Runtime.faceUnder` runs the picking

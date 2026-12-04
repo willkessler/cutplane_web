@@ -12,6 +12,7 @@ import {
   preorder,
   subtree,
   type CutObject,
+  type Mat4,
   type Pick,
 } from '@cutplane/kernel';
 import type { CutDocument, Fit } from '@cutplane/formats';
@@ -83,8 +84,9 @@ import { NoteView } from './render/notes.ts';
 import { PadView } from './render/pads.ts';
 import { Cutplane, createRoom, type PlaneStyle } from './render/room.ts';
 import { SectionLines } from './render/sectionlines.ts';
-import { Falls, type Caught } from './world/gravity.ts';
-import { Dangle } from './world/dangle.ts';
+import { Falls, loadRapier, type Caught, type Motion } from './world/gravity.ts';
+import { Hang, HangScene, type Obstacle } from './world/hang.ts';
+import { Dangle, edgeHinge } from './world/dangle.ts';
 import { Magnet } from './world/magnet.ts';
 import { createCamera, deeperOnScreen, fitFov, orbitCamera, unitsPerPixel } from './scene.ts';
 import { CLASSIC, rgb } from './viewer/palette.ts';
@@ -482,6 +484,10 @@ function releasePick(): void {
   if (!ready) return;
   // A magnet drag with a ghost showing: what it dragged goes there.
   magnet.release();
+  // Let go while dangling among the others: it falls on as it was moving.
+  const root = hang?.root;
+  const motion = endHang();
+  if (root && motion) for (const o of subtree(root)) letGo.set(o, motion);
   controls.releasePick();
   control.unlocked = false;
   hold = dangle = null;
@@ -608,13 +614,25 @@ let permanentGravity = false;
 let gravitySeen = -1;
 /** Where the object being picked whole was taken hold of, until it's dragged. */
 let hold: { part: CutObject; pick: Pick } | null = null;
-/** The object dangling from the crosshair, swinging. */
+/** The object dangling from the crosshair, swinging (on its own, while Rapier loads). */
 let dangle: Dangle | null = null;
 let lastSwing = 0;
+/**
+ * New: the object dangling among the others (hang.ts), once Rapier is loaded: where
+ * its group was as it was taken, and where it was last put (what moved it since is
+ * the crosshair carrying it).
+ */
+let hang: { h: Hang; root: CutObject; start: Mat4; written: Mat4 } | null = null;
+let hangScene: HangScene | null = null;
+let physics: Awaited<ReturnType<typeof loadRapier>> | null = null;
+/** Let go while dangling: how it was moving, for the fall that follows to go on with. */
+let letGo = new Map<CutObject, Motion>();
 
 function setPermanentGravity(on: boolean): void {
   permanentGravity = on;
   rt.dangling = on;
+  // What dangles meets the other objects once Rapier is here: loaded now, ready by the first drag.
+  if (on) void loadRapier().then((R) => (physics = R));
   gravitySeen = -1; // everything falls now
   notify(
     on
@@ -637,8 +655,82 @@ function gravityTick(): void {
   const roots = worldTops().filter((o) => !rt.hasProp(o, 'Grouper') || o.children.length > 0);
   if (roots.length)
     void falls
-      .drop(roots, { quietly: true })
+      .drop(roots, { quietly: true, motions: letGo })
       .catch((e: Error) => notify(`Couldn't drop it: ${e.message}`, true));
+  letGo = new Map();
+}
+
+/** Solid, drawn and not a scale box or a group's grouper: what has a shape to meet things with. */
+const meets = (o: CutObject) =>
+  o.brep.numFaces > 0 &&
+  rt.vm.props.has(o, P.Visible) &&
+  !rt.vm.props.has(o, P.Scalebbox) &&
+  !rt.hasProp(o, 'Grouper');
+
+/**
+ * Takes hold of `root`'s group among the other objects (hang.ts): they're brought into
+ * the scene it meets (those unchanged since the last hold kept). False till Rapier is loaded.
+ */
+function startHang(root: CutObject, part: CutObject, pick: Pick): boolean {
+  if (!physics) return false;
+  const held = new Set(subtree(root));
+  const parts = [...held].filter(meets).map((o) => {
+    const w = rt.world(o);
+    const vs = o.brep.vertices();
+    const pts = new Float32Array(vs.length * 3);
+    vs.forEach((v, i) => pts.set([w.x(v), w.y(v), w.z(v)], i * 3));
+    return pts;
+  });
+  if (parts.length === 0) return false;
+  const obstacles: Obstacle[] = [];
+  for (const o of subtree(rt.primary.root))
+    if (!held.has(o) && meets(o) && !falls.has(o) && !rt.outOfReach.has(o))
+      obstacles.push({ id: o, key: [models.shapeKey(o), o.xform], triangles: () => models.triangles(o) }); // prettier-ignore
+  hangScene ??= new HangScene(physics);
+  hangScene.sync(obstacles);
+  const h = new Hang(hangScene, { parts, pivot: [...pick.at] as [number, number, number], hinge: edgeHinge(rt, part, pick) }); // prettier-ignore
+  hang = { h, root, start: root.xform, written: root.xform };
+  return true;
+}
+
+/** Is `o` in the world being edited (not taken out of it by an undo)? */
+function inWorld(o: CutObject): boolean {
+  for (let x: CutObject | null = o; x; x = x.parent) if (x === rt.primary.root) return true;
+  return false;
+}
+
+/** Done dangling among the others: how it was moving (null if it wasn't). */
+function endHang(): Motion | null {
+  if (!hang) return null;
+  const m = hang.h.motion();
+  hang.h.free();
+  hang = null;
+  return m;
+}
+
+/** Each frame: the hang steps on, the crosshair's moves carrying it, and its group goes where it got to. */
+function hangTick(dt: number): void {
+  if (!hang) return;
+  const { h, root } = hang;
+  const x = root.xform;
+  const w = hang.written;
+  if (x !== w) {
+    // Moved since: by the drag, which only moves things; anything else (an undo) ends it.
+    if (
+      !inWorld(root) ||
+      [0, 1, 2, 4, 5, 6, 8, 9, 10].some((i) => Math.abs(x[i]! - w[i]!) > 1e-9)
+    ) {
+      // prettier-ignore
+      endHang();
+      return;
+    }
+    h.carry([x[12]! - w[12]!, x[13]! - w[13]!, x[14]! - w[14]!]);
+  }
+  const want = mat4.multiply(hang.start, h.step(dt));
+  if (want.some((v, i) => Math.abs(v - x[i]!) > 1e-6)) {
+    rt.transformBranch(root, mat4.multiply(mat4.invert(x) ?? mat4.identity(), want));
+  }
+  hang.written = root.xform;
 }
 
 /** Each frame: what is held whole, once dragged, dangles (permanent gravity, groups picked whole). */
@@ -648,19 +740,23 @@ function swingTick(): void {
   lastSwing = now;
   if (!permanentGravity || rt.groupPick !== 'whole' || !controls.pickHeld) {
     hold = dangle = null;
+    endHang();
     return;
   }
-  if (!dangle && hold && !controls.pressedStill) {
+  if (!dangle && !hang && hold && !controls.pressedStill) {
     // What was picked for the click: the part, or the group it's in.
     const { part, pick } = hold;
     const picked = rt.picked().find((f) => {
       for (let o: CutObject | null = part; o; o = o.parent) if (o === f) return true;
       return false;
     }) as CutObject | undefined;
-    if (picked) dangle = Dangle.hold(rt, groupRoot(picked), part, pick);
+    // Among the others once Rapier is here; till then, swinging on its own.
+    if (picked && !startHang(groupRoot(picked), part, pick))
+      dangle = Dangle.hold(rt, groupRoot(picked), part, pick);
     hold = null;
   }
   dangle?.step(dt);
+  hangTick(dt);
 }
 
 /** Undo and redo: what they put back stays put, even with permanent gravity. */
@@ -1952,8 +2048,11 @@ declare global {
       doubleClick(): void;
       /** How many objects are drawn each way (the 1 key), and how many can't be picked for it. */
       display(): { solid: number; frontWire: number; wire: number; hidden: number; unseen: number };
-      /** Whether gravity is always on, and whether something dangles from the crosshair. */
-      gravity(): { always: boolean; dangling: boolean };
+      /**
+       * Whether gravity is always on, and whether something dangles from the crosshair:
+       * among the other objects (new: `among`), or on its own while Rapier loads.
+       */
+      gravity(): { always: boolean; dangling: boolean; among: boolean; meets: number; through: number }; // prettier-ignore
       /** The rotate tool: its centre, the part under the crosshair, and the bars' ends and baubles shown. */
       tool(): {
         center: number[];
@@ -2152,7 +2251,14 @@ async function start(): Promise<void> {
       for (const m of models.models) out[styleOf(m.object)]++;
       return out;
     },
-    gravity: () => ({ always: permanentGravity, dangling: dangle !== null }),
+    gravity: () => ({
+      always: permanentGravity,
+      dangling: dangle !== null || hang !== null,
+      among: hang !== null,
+      // What it meets (the other objects in the scene), and those left out as it was into them.
+      meets: hangScene?.colliders().length ?? 0,
+      through: hang?.h.overlapping ?? 0,
+    }),
     color: () => colorState(rt, colorControl),
     saveText: () => worldText(),
     saveAs(title) {

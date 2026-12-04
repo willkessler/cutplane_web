@@ -217,7 +217,11 @@ second), the **grabber** (always picks whole objects), the **ruler**, and the **
   you pick up **dangles** from where you took hold of it, rather than changing shape. Taken by a
   corner, it hangs from that corner; by an edge, it swings about that edge, which keeps its
   slant; by its inside, it turns until its weight hangs below. Move the crosshair and it swings.
-  Let go and it drops; you can take it again in mid-air. ⌘Z still puts things back where they
+  It meets the other objects as it goes: carried against one it bumps and swings off it, and let
+  down onto one as you slide across, its foot catches on the top, it tips and comes to lie there.
+  Pushed into something it can't go through, it stops and the crosshair goes on without it; bring
+  the crosshair back and it follows again. Let go and it drops, moving as it was; you can take it
+  again in mid-air. ⌘Z still puts things back where they
   were (gravity leaves an undo be).
   Double-click with the globe again to turn it off.
 
